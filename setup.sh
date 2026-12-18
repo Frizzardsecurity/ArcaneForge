@@ -64,7 +64,7 @@ if [[ -f "$HOME/.tmux.conf" ]]; then
     cp "$HOME/.tmux.conf" "$HOME/.tmux.conf.bak.$(date +%Y%m%d_%H%M%S)"
     warn "Backed up existing ~/.tmux.conf"
 fi
-curl -fsSL "https://raw.githubusercontent.com/Frizzardsecurity/ArcaneForge/refs/heads/main/.tmux.conf" -o "$HOME/.tmux.conf"
+curl -4 -fsSL "https://raw.githubusercontent.com/Frizzardsecurity/ArcaneForge/refs/heads/main/.tmux.conf" -o "$HOME/.tmux.conf"
 success "Downloaded ~/.tmux.conf from Frizzardsecurity/ArcaneForge"
 
 # 4. Install Official Docker Engine
@@ -148,7 +148,7 @@ EOF
 success "Created ~/.config/starship.toml"
 
 # 7. Write ~/.zshrc with Arcane Syntax Highlighting & Aliases
-step "Configuring ~/.zshrc..."
+step "Configuring ~/.zshrc for $USER and root..."
 if [[ -f "$HOME/.zshrc" ]]; then
     cp "$HOME/.zshrc" "$HOME/.zshrc.bak.$(date +%Y%m%d_%H%M%S)"
 fi
@@ -207,7 +207,13 @@ alias ta='tmux attach || tmux new -s main'
 # --- Initialize Starship Prompt ---
 eval "$(starship init zsh)"
 EOF
-success "Configured ~/.zshrc (Vim default editor, 'v' for LazyVim, 'ta' for tmux)"
+
+# Mirror Zsh & Starship config to /root so `sudo su -` / `sudo -i` gets the red root prompt
+sudo mkdir -p /root/.config
+sudo cp "$HOME/.config/starship.toml" /root/.config/starship.toml
+sudo cp "$HOME/.zshrc" /root/.zshrc
+sudo chsh -s "$(which zsh)" root
+success "Configured ~/.zshrc and mirrored prompt to root"
 
 # Set Zsh as default shell for current user
 if [[ "$SHELL" != "$(which zsh)" ]]; then
@@ -226,7 +232,7 @@ else
     LG_ARCH="arm64"
 fi
 
-curl -fLo "/tmp/${NVIM_ARCH}.tar.gz" "https://github.com/neovim/neovim/releases/latest/download/${NVIM_ARCH}.tar.gz"
+curl -4 -fLo "/tmp/${NVIM_ARCH}.tar.gz" "https://github.com/neovim/neovim/releases/latest/download/${NVIM_ARCH}.tar.gz"
 sudo rm -rf /opt/nvim
 sudo mkdir -p /opt/nvim
 sudo tar -C /opt/nvim --strip-components=1 -xzf "/tmp/${NVIM_ARCH}.tar.gz"
@@ -234,8 +240,8 @@ sudo ln -sf /opt/nvim/bin/nvim /usr/local/bin/nvim
 rm -f "/tmp/${NVIM_ARCH}.tar.gz"
 success "Installed $(nvim --version | head -n1)"
 
-LG_VER=$(curl -s "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep -Po '"tag_name": *"v\K[^"]*')
-curl -fLo /tmp/lazygit.tar.gz "https://github.com/jesseduffield/lazygit/releases/download/v${LG_VER}/lazygit_${LG_VER}_Linux_${LG_ARCH}.tar.gz"
+LG_VER=$(curl -4 -s "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep -Po '"tag_name": *"v\K[^"]*')
+curl -4 -fLo /tmp/lazygit.tar.gz "https://github.com/jesseduffield/lazygit/releases/download/v${LG_VER}/lazygit_${LG_VER}_Linux_${LG_ARCH}.tar.gz"
 sudo tar -C /usr/local/bin -xzf /tmp/lazygit.tar.gz lazygit
 rm -f /tmp/lazygit.tar.gz
 success "Installed lazygit v${LG_VER}"
@@ -245,7 +251,7 @@ success "Installed tree-sitter-cli"
 
 FONT_DIR="/usr/local/share/fonts/JetBrainsMonoNerd"
 sudo mkdir -p "$FONT_DIR"
-curl -fLo /tmp/JetBrainsMono.zip "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip"
+curl -4 -fLo /tmp/JetBrainsMono.zip "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip"
 sudo unzip -oq /tmp/JetBrainsMono.zip -d "$FONT_DIR"
 rm -f /tmp/JetBrainsMono.zip
 sudo fc-cache -f >/dev/null 2>&1 || true
@@ -261,7 +267,7 @@ for dir in "$HOME/.config/nvim" "$HOME/.local/share/nvim" "$HOME/.local/state/nv
     fi
 done
 
-git clone --depth 1 https://github.com/LazyVim/starter "$HOME/.config/nvim"
+git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=15 clone -4 --depth 1 https://github.com/LazyVim/starter "$HOME/.config/nvim"
 rm -rf "$HOME/.config/nvim/.git"
 
 cat << 'EOF' > "$HOME/.config/nvim/lazyvim.json"
@@ -321,7 +327,7 @@ echo -e "\n${GREEN}${BOLD}╔═════════════════
 echo -e "║  ✔ ArcaneForge Dev Environment Setup Complete!               ║"
 echo -e "╚══════════════════════════════════════════════════════════════╝${NC}"
 echo -e "  ${BOLD}What's ready:${NC}"
-echo -e "  • ${PURPLE}Zsh + Starship${NC}: ParrotOS two-line layout in Arcane Mage colors"
+echo -e "  • ${PURPLE}Zsh + Starship${NC}: ParrotOS two-line layout in Arcane Mage colors (including root)"
 echo -e "  • ${CYAN}Tmux${NC}: Pre-configured with Ctrl+b prefix & Arcane Mage status bar"
 echo -e "  • ${CYAN}Docker + uv${NC}: Container engine & fast Python environment manager"
 echo -e "  • ${GREEN}LazyVim & Vim${NC}: Vim as default editor; 'v' / 'nvim' for LazyVim"
