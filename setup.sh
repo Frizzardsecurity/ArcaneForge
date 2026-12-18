@@ -41,7 +41,9 @@ if [[ "$OS_ID" != "debian" && "$OS_ID" != "ubuntu" && "$OS_LIKE" != *"debian"* ]
 fi
 success "Detected $PRETTY_NAME"
 
-# 2. Install Core System Packages, Zsh & Plugins
+# 2. Install Core System Packages, Vim, Zsh & Plugins
+step "Updating apt and installing Vim, Zsh, build tools, and utilities..."
+sudo apt-get update -y
 sudo apt-get install -y \
     vim zsh zsh-autosuggestions zsh-syntax-highlighting \
     git curl wget unzip tar ca-certificates gnupg \
@@ -54,7 +56,7 @@ if command -v fdfind >/dev/null && ! command -v fd >/dev/null; then
     info "Linked fdfind -> ~/.local/bin/fd"
 fi
 sudo update-alternatives --set editor /usr/bin/vim.basic
-success "Core packages and Zsh plugins installed."
+success "Core packages, Vim default editor, and Zsh plugins installed."
 
 # 3. Fetch ArcaneForge Tmux Configuration
 step "Installing ArcaneForge tmux configuration..."
@@ -152,10 +154,10 @@ if [[ -f "$HOME/.zshrc" ]]; then
 fi
 
 cat << 'EOF' > "$HOME/.zshrc"
-# --- PATH ---
+# --- PATH & Default Editors ---
 export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
-export EDITOR="nvim"
-export VISUAL="nvim"
+export EDITOR="vim"
+export VISUAL="vim"
 
 # --- History ---
 HISTFILE="$HOME/.zsh_history"
@@ -165,11 +167,6 @@ setopt APPEND_HISTORY
 setopt SHARE_HISTORY
 setopt HIST_IGNORE_DUPS
 setopt HIST_IGNORE_SPACE
-
-# --- PATH ---
-export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
-export EDITOR="vim"
-export VISUAL="vim"
 
 # --- Completion ---
 autoload -Uz compinit
@@ -210,7 +207,7 @@ alias ta='tmux attach || tmux new -s main'
 # --- Initialize Starship Prompt ---
 eval "$(starship init zsh)"
 EOF
-success "Configured ~/.zshrc (added 'ta' alias for tmux attach/new)"
+success "Configured ~/.zshrc (Vim default editor, 'v' for LazyVim, 'ta' for tmux)"
 
 # Set Zsh as default shell for current user
 if [[ "$SHELL" != "$(which zsh)" ]]; then
@@ -246,13 +243,13 @@ success "Installed lazygit v${LG_VER}"
 sudo npm install -g tree-sitter-cli >/dev/null
 success "Installed tree-sitter-cli"
 
-FONT_DIR="$HOME/.local/share/fonts/JetBrainsMonoNerd"
-mkdir -p "$FONT_DIR"
+FONT_DIR="/usr/local/share/fonts/JetBrainsMonoNerd"
+sudo mkdir -p "$FONT_DIR"
 curl -fLo /tmp/JetBrainsMono.zip "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip"
-unzip -oq /tmp/JetBrainsMono.zip -d "$FONT_DIR"
+sudo unzip -oq /tmp/JetBrainsMono.zip -d "$FONT_DIR"
 rm -f /tmp/JetBrainsMono.zip
-fc-cache -f "$FONT_DIR" >/dev/null 2>&1 || true
-success "Installed JetBrainsMono Nerd Font"
+sudo fc-cache -f >/dev/null 2>&1 || true
+success "Installed JetBrainsMono Nerd Font system-wide"
 
 # 9. Install & Configure LazyVim
 step "Installing LazyVim and language extras..."
@@ -327,7 +324,7 @@ echo -e "  ${BOLD}What's ready:${NC}"
 echo -e "  • ${PURPLE}Zsh + Starship${NC}: ParrotOS two-line layout in Arcane Mage colors"
 echo -e "  • ${CYAN}Tmux${NC}: Pre-configured with Ctrl+b prefix & Arcane Mage status bar"
 echo -e "  • ${CYAN}Docker + uv${NC}: Container engine & fast Python environment manager"
-echo -e "  • ${GREEN}LazyVim${NC}: Pre-configured with Python, Docker, SQL, TOML & Catppuccin"
+echo -e "  • ${GREEN}LazyVim & Vim${NC}: Vim as default editor; 'v' / 'nvim' for LazyVim"
 echo -e "\n  ${YELLOW}${BOLD}Important:${NC} Log out and log back in (or reboot) so your new ${PURPLE}Zsh${NC} shell"
 echo -e "  and ${CYAN}docker${NC} group permissions take effect, and set your font to"
 echo -e "  ${CYAN}JetBrainsMono Nerd Font Regular in terminal preferences${NC}.\n"
