@@ -104,8 +104,8 @@ cat << 'EOF' > "$HOME/.config/starship.toml"
 add_newline = true
 
 format = '''
-[┌─\[](bold #cba6f7)$username[@](bold #cdd6f4)$hostname[\]](bold #cba6f7)$directory$git_branch$git_status$python$docker_context
-[└─╼ ](bold #cba6f7)'''
+[┌─\[](bold #89b4fa)$username[@](bold #cdd6f4)$hostname[\]](bold #89b4fa)$directory$git_branch$git_status$python$docker_context
+[└─╼ ](bold #89b4fa)'''
 
 [username]
 show_always = true
@@ -115,19 +115,19 @@ format = "[$user]($style)"
 
 [hostname]
 ssh_only = false
-style = "bold #89b4fa"
+style = "bold #74c7ec"
 format = "[$hostname]($style)"
 
 [directory]
 style = "bold #74c7ec"
 truncation_length = 4
 truncate_to_repo = false
-format = '[─\[](bold #cba6f7)[$path]($style)[\]](bold #cba6f7)'
+format = '[─\[](bold #89b4fa)[$path]($style)[\]](bold #89b4fa)'
 
 [git_branch]
 symbol = " "
 style = "bold #a6e3a1"
-format = '[─\[](bold #cba6f7)[$symbol$branch]($style)[\]](bold #cba6f7)'
+format = '[─\[](bold #89b4fa)[$symbol$branch]($style)[\]](bold #89b4fa)'
 
 [git_status]
 style = "bold #f9e2af"
@@ -136,12 +136,12 @@ format = "([$all_status$ahead_behind]($style))"
 [python]
 symbol = " "
 style = "bold #cba6f7"
-format = '[─\[](bold #cba6f7)[${symbol}${pyenv_prefix}(${version} )(\($virtualenv\))]($style)[\]](bold #cba6f7)'
+format = '[─\[](bold #89b4fa)[${symbol}${pyenv_prefix}(${version} )(\($virtualenv\))]($style)[\]](bold #89b4fa)'
 
 [docker_context]
 symbol = " "
 style = "bold #89b4fa"
-format = '[─\[](bold #cba6f7)[$symbol$context]($style)[\]](bold #cba6f7)'
+format = '[─\[](bold #89b4fa)[$symbol$context]($style)[\]](bold #89b4fa)'
 EOF
 success "Created ~/.config/starship.toml"
 
