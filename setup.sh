@@ -329,5 +329,5 @@ echo -e "  • ${CYAN}Tmux${NC}: Pre-configured with Ctrl+b prefix & Arcane Mage
 echo -e "  • ${CYAN}Docker + uv${NC}: Container engine & fast Python environment manager"
 echo -e "  • ${GREEN}LazyVim${NC}: Pre-configured with Python, Docker, SQL, TOML & Catppuccin"
 echo -e "\n  ${YELLOW}${BOLD}Important:${NC} Log out and log back in (or reboot) so your new ${PURPLE}Zsh${NC} shell"
-echo -e "  and ${CYAN}docker${NC} group permissions take effect, and set your terminal font to"
-echo -e "  ${CYAN}JetBrainsMono Nerd Font Regular${NC}.\n"
+echo -e "  and ${CYAN}docker${NC} group permissions take effect, and set your font to"
+echo -e "  ${CYAN}JetBrainsMono Nerd Font Regular in terminal preferences${NC}.\n"
