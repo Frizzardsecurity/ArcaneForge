@@ -100,25 +100,24 @@ if ! command -v starship >/dev/null; then
 fi
 
 mkdir -p "$HOME/.config"
-
-cat << 'EOF' > ~/.config/starship.toml
+cat << 'EOF' > "$HOME/.config/starship.toml"
 # ParrotOS-inspired two-line box prompt in Catppuccin Mocha / Arcane Mage colors
 add_newline = true
 
-format = """
-[┌─](bold #cba6f7)$username$hostname$directory$git_branch$git_status$python$docker_context
-[└─╼ ](bold #74c7ec)"""
+format = '''
+[┌─\[](bold #cba6f7)$username[@](bold #cdd6f4)$hostname[\]](bold #cba6f7)$directory$git_branch$git_status$python$docker_context
+[└─╼ ](bold #74c7ec)'''
 
 [username]
 show_always = true
 style_user = "bold #cba6f7"
 style_root = "bold #f38ba8"
-format = "[[$user]($style)"
+format = "[$user]($style)"
 
 [hostname]
 ssh_only = false
 style = "bold #89b4fa"
-format = '[@](bold #cdd6f4)[$hostname]($style)[\]](bold #cba6f7)'
+format = "[$hostname]($style)"
 
 [directory]
 style = "bold #74c7ec"
@@ -327,4 +326,4 @@ echo -e "  • ${CYAN}Docker + uv${NC}: Container engine & fast Python environme
 echo -e "  • ${GREEN}LazyVim${NC}: Pre-configured with Python, Docker, SQL, TOML & Catppuccin"
 echo -e "\n  ${YELLOW}${BOLD}Important:${NC} Log out and log back in (or reboot) so your new ${PURPLE}Zsh${NC} shell"
 echo -e "  and ${CYAN}docker${NC} group permissions take effect, and set your terminal font to"
-echo -e "  ${CYAN}JetBrainsMono Nerd Font${NC}.\n"
+echo -e "  ${CYAN}JetBrainsMono Nerd Font Regular${NC}.\n"
