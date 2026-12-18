@@ -1,0 +1,318 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ==============================================================================
+# ArcaneForge — Custom Dev Environment Setup Script (Debian / Ubuntu)
+# ==============================================================================
+
+PURPLE='\033[0;35m'
+CYAN='\033[0;36m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+BOLD='\033[1m'
+NC='\033[0m'
+
+step()    { echo -e "\n${PURPLE}${BOLD}==>${NC} ${BOLD}$1${NC}"; }
+info()    { echo -e "  ${CYAN}•${NC} $1"; }
+success() { echo -e "  ${GREEN}✔${NC} $1"; }
+warn()    { echo -e "  ${YELLOW}▲${NC} $1"; }
+error()   { echo -e "\n${RED}✖ ERROR:${NC} $1" >&2; exit 1; }
+
+clear
+echo -e "${PURPLE}${BOLD}"
+echo "  ╔══════════════════════════════════════════════════════════╗"
+echo "  ║         ArcaneForge — Dev Environment Setup.             ║"
+echo "  ╚══════════════════════════════════════════════════════════╝"
+echo -e "${NC}"
+
+# 1. Verify Debian/Ubuntu OS
+step "Verifying operating system..."
+if [[ -f /etc/os-release ]]; then
+    . /etc/os-release
+    OS_ID="${ID:-unknown}"
+    OS_LIKE="${ID_LIKE:-}"
+else
+    error "Cannot detect OS (/etc/os-release not found)."
+fi
+
+if [[ "$OS_ID" != "debian" && "$OS_ID" != "ubuntu" && "$OS_LIKE" != *"debian"* ]]; then
+    error "ArcaneForge supports Debian and Ubuntu (detected: $OS_ID)."
+fi
+success "Detected $PRETTY_NAME"
+
+# 2. Install Core System Packages, Zsh & Plugins
+step "Updating apt and installing Zsh, build tools, and utilities..."
+sudo apt-get update -y
+sudo apt-get install -y \
+    zsh zsh-autosuggestions zsh-syntax-highlighting \
+    git curl wget unzip tar ca-certificates gnupg \
+    build-essential ripgrep fd-find fzf nodejs npm \
+    python3 python3-pip python3-venv fontconfig tmux
+
+mkdir -p "$HOME/.local/bin"
+if command -v fdfind >/dev/null && ! command -v fd >/dev/null; then
+    ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
+    info "Linked fdfind -> ~/.local/bin/fd"
+fi
+success "Core packages and Zsh plugins installed."
+
+# 3. Install Official Docker Engine
+step "Installing official Docker Engine & Compose plugin..."
+if ! command -v docker >/dev/null; then
+    sudo install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL "https://docker.com{OS_ID}/gpg" | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+    sudo chmod a+r /etc/apt/keyrings/docker.gpg
+    echo \
+      "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://docker.com{OS_ID} \
+      $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+      sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+    sudo apt-get update -y
+    sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    sudo usermod -aG docker "$USER"
+    success "Docker Engine installed and $USER added to docker group."
+else
+    success "Docker already installed."
+fi
+
+# 4. Install Astral uv (Fast Python Env & Package Manager)
+step "Installing uv for fast Python virtualenvs..."
+if ! command -v uv >/dev/null; then
+    curl -LsSf https://astral.sh | sh
+    success "Installed uv."
+else
+    success "uv already installed."
+fi
+
+# 5. Install Starship Prompt & Configure ParrotOS + Arcane Mage Theme
+step "Configuring Starship prompt (ParrotOS layout + Arcane Mage palette)..."
+if ! command -v starship >/dev/null; then
+    curl -sS https://starship.rs | sh -s -- -y >/dev/null
+fi
+
+mkdir -p "$HOME/.config"
+cat << 'EOF' > "$HOME/.config/starship.toml"
+# ParrotOS-inspired two-line box prompt in Catppuccin Mocha / Arcane Mage colors
+add_newline = true
+
+format = """
+[┌─](bold #cba6f7)$username$hostname$directory$git_branch$git_status$python$docker_context
+[└─╼ ](bold #74c7ec)"""
+
+[username]
+show_always = true
+style_user = "bold #cba6f7"
+style_root = "bold #f38ba8"
+format = "[[$user]($style)"
+
+[hostname]
+ssh_only = false
+style = "bold #89b4fa"
+format = "[@](bold #cdd6f4)[$hostname]($style)[\\]](bold #cba6f7)"
+
+[directory]
+style = "bold #74c7ec"
+truncation_length = 4
+truncate_to_repo = false
+format = "[─\\[](bold #cba6f7)[$path]($style)[\\]](bold #cba6f7)"
+
+[git_branch]
+symbol = " "
+style = "bold #a6e3a1"
+format = "[─\\[](bold #cba6f7)[$symbol$branch]($style)[\\]](bold #cba6f7)"
+
+[git_status]
+style = "bold #f9e2af"
+format = "([$all_status$ahead_behind]($style))"
+
+[python]
+symbol = " "
+style = "bold #cba6f7"
+format = "[─\\[](bold #cba6f7)[${symbol}${pyenv_prefix}(${version} )(\\($virtualenv\\))]($style)[\\]](bold #cba6f7)"
+
+[docker_context]
+symbol = " "
+style = "bold #89b4fa"
+format = "[─\\[](bold #cba6f7)[$symbol$context]($style)[\\]](bold #cba6f7)"
+EOF
+success "Created ~/.config/starship.toml"
+
+# 6. Write ~/.zshrc with Arcane Syntax Highlighting & Aliases
+step "Configuring ~/.zshrc..."
+if [[ -f "$HOME/.zshrc" ]]; then
+    cp "$HOME/.zshrc" "$HOME/.zshrc.bak.$(date +%Y%m%d_%H%M%S)"
+fi
+
+cat << 'EOF' > "$HOME/.zshrc"
+# --- PATH ---
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+export EDITOR="nvim"
+export VISUAL="nvim"
+
+# --- History ---
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=10000
+SAVEHIST=10000
+setopt APPEND_HISTORY
+setopt SHARE_HISTORY
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_SPACE
+
+# --- Completion ---
+autoload -Uz compinit
+compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+
+# --- Keybindings (Emacs/Standard + Word Jump) ---
+bindkey -e
+bindkey '^[[1;5C' forward-word
+bindkey '^[[1;5D' backward-word
+
+# --- ParrotOS-style Zsh Plugins & Arcane Syntax Colors ---
+if [[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+    source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+    ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#6c7086'
+fi
+
+if [[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+    source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+    ZSH_HIGHLIGHT_STYLES[command]='fg=#74c7ec,bold'
+    ZSH_HIGHLIGHT_STYLES[builtin]='fg=#cba6f7,bold'
+    ZSH_HIGHLIGHT_STYLES[alias]='fg=#a6e3a1,bold'
+    ZSH_HIGHLIGHT_STYLES[path]='fg=#89b4fa,underline'
+    ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#f9e2af'
+    ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#f9e2af'
+    ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#f38ba8,bold'
+fi
+
+# --- Quality-of-Life Aliases ---
+alias ll='ls -lah --color=auto'
+alias gs='git status -sb'
+alias dc='docker compose'
+alias dps='docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
+alias v='nvim'
+
+# --- Initialize Starship Prompt ---
+eval "$(starship init zsh)"
+EOF
+success "Configured ~/.zshrc"
+
+# Set Zsh as default shell for current user
+if [[ "$SHELL" != "$(which zsh)" ]]; then
+    sudo chsh -s "$(which zsh)" "$USER"
+    success "Changed default login shell to Zsh for $USER"
+fi
+
+# 7. Install Latest Neovim, lazygit, tree-sitter-cli & Nerd Font
+step "Installing latest Neovim (>= 0.11.2), lazygit, tree-sitter-cli, and Nerd Font..."
+ARCH=$(uname -m)
+if [[ "$ARCH" == "x86_64" ]]; then
+    NVIM_ARCH="nvim-linux-x86_64"
+    LG_ARCH="x86_64"
+else
+    NVIM_ARCH="nvim-linux-arm64"
+    LG_ARCH="arm64"
+fi
+
+curl -fLo "/tmp/${NVIM_ARCH}.tar.gz" "https://github.com{NVIM_ARCH}.tar.gz"
+sudo rm -rf /opt/nvim
+sudo mkdir -p /opt/nvim
+sudo tar -C /opt/nvim --strip-components=1 -xzf "/tmp/${NVIM_ARCH}.tar.gz"
+sudo ln -sf /opt/nvim/bin/nvim /usr/local/bin/nvim
+rm -f "/tmp/${NVIM_ARCH}.tar.gz"
+success "Installed $(nvim --version | head -n1)"
+
+LG_VER=$(curl -s "https://github.com" | grep -Po '"tag_name": *"v\K[^"]*')
+curl -fLo /tmp/lazygit.tar.gz "https://github.com{LG_VER}/lazygit_${LG_VER}_Linux_${LG_ARCH}.tar.gz"
+sudo tar -C /usr/local/bin -xzf /tmp/lazygit.tar.gz lazygit
+rm -f /tmp/lazygit.tar.gz
+success "Installed lazygit v${LG_VER}"
+
+sudo npm install -g tree-sitter-cli >/dev/null
+success "Installed tree-sitter-cli"
+
+FONT_DIR="$HOME/.local/share/fonts/JetBrainsMonoNerd"
+mkdir -p "$FONT_DIR"
+curl -fLo /tmp/JetBrainsMono.zip "https://github.com"
+unzip -oq /tmp/JetBrainsMono.zip -d "$FONT_DIR"
+rm -f /tmp/JetBrainsMono.zip
+fc-cache -f "$FONT_DIR" >/dev/null 2>&1 || true
+success "Installed JetBrainsMono Nerd Font"
+
+# 8. Install & Configure LazyVim
+step "Installing LazyVim and language extras..."
+TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+for dir in "$HOME/.config/nvim" "$HOME/.local/share/nvim" "$HOME/.local/state/nvim" "$HOME/.cache/nvim"; do
+    if [[ -e "$dir" ]]; then
+        mv "$dir" "${dir}.bak.${TIMESTAMP}"
+        warn "Backed up $dir -> ${dir}.bak.${TIMESTAMP}"
+    fi
+done
+
+git clone --depth 1 https://github.com "$HOME/.config/nvim"
+rm -rf "$HOME/.config/nvim/.git"
+
+cat << 'EOF' > "$HOME/.config/nvim/lazyvim.json"
+{
+  "extras": [
+    "lazyvim.plugins.extras.lang.docker",
+    "lazyvim.plugins.extras.lang.json",
+    "lazyvim.plugins.extras.lang.markdown",
+    "lazyvim.plugins.extras.lang.python",
+    "lazyvim.plugins.extras.lang.sql",
+    "lazyvim.plugins.extras.lang.toml",
+    "lazyvim.plugins.extras.lang.yaml"
+  ],
+  "news": {
+    "NEWS.md": "10960"
+  },
+  "version": 8
+}
+EOF
+
+cat << 'EOF' > "$HOME/.config/nvim/lua/plugins/theme.lua"
+return {
+  {
+    "LazyVim/LazyVim",
+    opts = {
+      colorscheme = "catppuccin-mocha",
+    },
+  },
+  {
+    "catppuccin/nvim",
+    name = "catppuccin",
+    opts = {
+      flavour = "mocha",
+      transparent_background = false,
+    },
+  },
+  {
+    "mason-org/mason.nvim",
+    opts = {
+      ensure_installed = {
+        "basedpyright",
+        "ruff",
+        "sqlfluff",
+        "taplo",
+        "hadolint",
+      },
+    },
+  },
+}
+EOF
+
+info "Running headless LazyVim plugin sync..."
+nvim --headless "+Lazy! sync" +qa
+success "LazyVim synced and ready."
+
+echo -e "\n${GREEN}${BOLD}╔══════════════════════════════════════════════════════════════╗"
+echo -e "║  ✔ ArcaneForge Dev Environment Setup Complete!               ║"
+echo -e "╚══════════════════════════════════════════════════════════════╝${NC}"  
+echo -e " ${BOLD}What's ready:${NC}"  
+echo -e " • ${PURPLE}Zsh + Starship${NC}: ParrotOS two-line layout in Arcane Mage colors"  
+echo -e " • ${CYAN}Docker + uv${NC}: Container engine & fast Python environment manager"  
+echo -e " • ${GREEN}LazyVim${NC}: Pre-configured with Python, Docker, SQL, TOML & Catppuccin"  
+echo -e "\n ${YELLOW}${BOLD}Important:${NC} Log out and log back in (or reboot) so your new ${PURPLE}Zsh${NC} shell"  
+echo -e " and ${CYAN}docker${NC} group permissions take effect, and set your terminal font to"  
+echo -e " ${CYAN}JetBrainsMono Nerd Font${NC}.\n"
