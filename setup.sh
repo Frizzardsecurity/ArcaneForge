@@ -106,12 +106,12 @@ add_newline = true
 
 format = '''
 [┌─\[](bold #cba6f7)$username[@](bold #cdd6f4)$hostname[\]](bold #cba6f7)$directory$git_branch$git_status$python$docker_context
-[└─╼ ](bold #74c7ec)'''
+[└─╼ ](bold #cba6f7)'''
 
 [username]
 show_always = true
-style_user = "bold #cba6f7"
-style_root = "bold #f38ba8"
+style_user = "bold #74c7ec"
+style_root = "bold #ff5555"
 format = "[$user]($style)"
 
 [hostname]
