@@ -100,7 +100,8 @@ if ! command -v starship >/dev/null; then
 fi
 
 mkdir -p "$HOME/.config"
-cat << 'EOF' > "$HOME/.config/starship.toml"
+
+cat << 'EOF' > ~/.config/starship.toml
 # ParrotOS-inspired two-line box prompt in Catppuccin Mocha / Arcane Mage colors
 add_newline = true
 
@@ -117,18 +118,18 @@ format = "[[$user]($style)"
 [hostname]
 ssh_only = false
 style = "bold #89b4fa"
-format = "[@](bold #cdd6f4)[$hostname]($style)[\]](bold #cba6f7)"
+format = '[@](bold #cdd6f4)[$hostname]($style)[\]](bold #cba6f7)'
 
 [directory]
 style = "bold #74c7ec"
 truncation_length = 4
 truncate_to_repo = false
-format = "[─\[](bold #cba6f7)[$path]($style)[\]](bold #cba6f7)"
+format = '[─\[](bold #cba6f7)[$path]($style)[\]](bold #cba6f7)'
 
 [git_branch]
 symbol = " "
 style = "bold #a6e3a1"
-format = "[─\[](bold #cba6f7)[$symbol$branch]($style)[\]](bold #cba6f7)"
+format = '[─\[](bold #cba6f7)[$symbol$branch]($style)[\]](bold #cba6f7)'
 
 [git_status]
 style = "bold #f9e2af"
@@ -137,12 +138,12 @@ format = "([$all_status$ahead_behind]($style))"
 [python]
 symbol = " "
 style = "bold #cba6f7"
-format = "[─\[](bold #cba6f7)[${symbol}${pyenv_prefix}(${version} )(\($virtualenv\))]($style)[\]](bold #cba6f7)"
+format = '[─\[](bold #cba6f7)[${symbol}${pyenv_prefix}(${version} )(\($virtualenv\))]($style)[\]](bold #cba6f7)'
 
 [docker_context]
 symbol = " "
 style = "bold #89b4fa"
-format = "[─\[](bold #cba6f7)[$symbol$context]($style)[\]](bold #cba6f7)"
+format = '[─\[](bold #cba6f7)[$symbol$context]($style)[\]](bold #cba6f7)'
 EOF
 success "Created ~/.config/starship.toml"
 
