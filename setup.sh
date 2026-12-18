@@ -42,10 +42,8 @@ fi
 success "Detected $PRETTY_NAME"
 
 # 2. Install Core System Packages, Zsh & Plugins
-step "Updating apt and installing Zsh, build tools, and utilities..."
-sudo apt-get update -y
 sudo apt-get install -y \
-    zsh zsh-autosuggestions zsh-syntax-highlighting \
+    vim zsh zsh-autosuggestions zsh-syntax-highlighting \
     git curl wget unzip tar ca-certificates gnupg \
     build-essential ripgrep fd-find fzf nodejs npm \
     python3 python3-pip python3-venv fontconfig tmux
@@ -55,6 +53,7 @@ if command -v fdfind >/dev/null && ! command -v fd >/dev/null; then
     ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
     info "Linked fdfind -> ~/.local/bin/fd"
 fi
+sudo update-alternatives --set editor /usr/bin/vim.basic
 success "Core packages and Zsh plugins installed."
 
 # 3. Fetch ArcaneForge Tmux Configuration
@@ -166,6 +165,11 @@ setopt APPEND_HISTORY
 setopt SHARE_HISTORY
 setopt HIST_IGNORE_DUPS
 setopt HIST_IGNORE_SPACE
+
+# --- PATH ---
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+export EDITOR="vim"
+export VISUAL="vim"
 
 # --- Completion ---
 autoload -Uz compinit
