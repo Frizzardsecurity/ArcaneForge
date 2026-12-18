@@ -7,7 +7,7 @@ My custom dev environment bootstrap script designed for Debian, featuring a Parr
 Run directly on a fresh Debian (or Ubuntu) VM:
 
 ```bash
-curl -fsSL https://githubusercontent.com<your-username>/ArcaneForge/main/arcaneforge.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Frizzardsecurity/ArcaneForge/refs/heads/main/setup.sh | bash
 ```
 
 > **Note:** Log out and back in after installation so your default shell (`zsh`) and `docker` group permissions take effect, and set your terminal font to **JetBrainsMono Nerd Font**.
