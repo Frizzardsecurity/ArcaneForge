@@ -19,12 +19,45 @@ success() { echo -e "  ${GREEN}✔${NC} $1"; }
 warn()    { echo -e "  ${YELLOW}▲${NC} $1"; }
 error()   { echo -e "\n${RED}✖ ERROR:${NC} $1" >&2; exit 1; }
 
+spin() {
+    local msg="$1"
+    shift
+    local frames=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+    local log_file
+    log_file=$(mktemp)
+
+    "$@" >"$log_file" 2>&1 &
+    local pid=$!
+    local i=0
+
+    tput civis 2>/dev/null || true
+    while kill -0 "$pid" 2>/dev/null; do
+        printf "\r  ${PURPLE}%s${NC} %s..." "${frames[$i]}" "$msg"
+        i=$(( (i + 1) % ${#frames[@]} ))
+        sleep 0.08
+    done
+
+    tput cnorm 2>/dev/null || true
+    if wait "$pid"; then
+        printf "\r  ${GREEN}✔${NC} %s\n" "$msg"
+        rm -f "$log_file"
+    else
+        printf "\r  ${RED}✖${NC} %s\n" "$msg"
+        cat "$log_file" >&2
+        rm -f "$log_file"
+        return 1
+    fi
+}
+
 clear
 echo -e "${PURPLE}${BOLD}"
 echo "  ╔══════════════════════════════════════════════════════════╗"
 echo "  ║         ArcaneForge — Dev Environment Bootstrap          ║"
 echo "  ╚══════════════════════════════════════════════════════════╝"
 echo -e "${NC}"
+
+# Cache sudo credentials upfront so background spinner steps never block for a password
+sudo -v
 
 # 1. Verify Debian/Ubuntu OS
 step "Verifying operating system..."
@@ -42,9 +75,9 @@ fi
 success "Detected $PRETTY_NAME"
 
 # 2. Install Core System Packages, Vim, Zsh & Plugins
-step "Updating apt and installing Vim, Zsh, build tools, and utilities..."
-sudo apt-get update -y
-sudo apt-get install -y \
+step "Installing Vim, Zsh, build tools, and utilities..."
+spin "Updating apt package index" sudo apt-get update -y
+spin "Installing core CLI packages, Vim, and Zsh plugins" sudo apt-get install -y \
     vim zsh zsh-autosuggestions zsh-syntax-highlighting \
     git curl wget unzip tar ca-certificates gnupg \
     build-essential ripgrep fd-find fzf nodejs npm \
@@ -56,7 +89,7 @@ if command -v fdfind >/dev/null && ! command -v fd >/dev/null; then
     info "Linked fdfind -> ~/.local/bin/fd"
 fi
 sudo update-alternatives --set editor /usr/bin/vim.basic
-success "Core packages, Vim default editor, and Zsh plugins installed."
+success "Set Vim as default system editor."
 
 # 3. Fetch ArcaneForge Tmux Configuration
 step "Installing ArcaneForge tmux configuration..."
@@ -64,23 +97,24 @@ if [[ -f "$HOME/.tmux.conf" ]]; then
     cp "$HOME/.tmux.conf" "$HOME/.tmux.conf.bak.$(date +%Y%m%d_%H%M%S)"
     warn "Backed up existing ~/.tmux.conf"
 fi
-curl -4 -fsSL "https://raw.githubusercontent.com/Frizzardsecurity/ArcaneForge/refs/heads/main/.tmux.conf" -o "$HOME/.tmux.conf"
-success "Downloaded ~/.tmux.conf from Frizzardsecurity/ArcaneForge"
+spin "Downloading ~/.tmux.conf from Frizzardsecurity/ArcaneForge" \
+    curl -4 -fsSL "https://raw.githubusercontent.com/Frizzardsecurity/ArcaneForge/refs/heads/main/.tmux.conf" -o "$HOME/.tmux.conf"
 
 # 4. Install Official Docker Engine
 step "Installing official Docker Engine & Compose plugin..."
 if ! command -v docker >/dev/null; then
     sudo install -m 0755 -d /etc/apt/keyrings
-    curl -fsSL "https://download.docker.com/linux/${OS_ID}/gpg" | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+    curl -4 -fsSL "https://download.docker.com/linux/${OS_ID}/gpg" | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
     sudo chmod a+r /etc/apt/keyrings/docker.gpg
     echo \
       "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/${OS_ID} \
       $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
       sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-    sudo apt-get update -y
-    sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    spin "Updating apt index for Docker repository" sudo apt-get update -y
+    spin "Installing Docker Engine, CLI, and Compose plugin" sudo apt-get install -y \
+        docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
     sudo usermod -aG docker "$USER"
-    success "Docker Engine installed and $USER added to docker group."
+    success "Added $USER to docker group."
 else
     success "Docker already installed."
 fi
@@ -88,8 +122,7 @@ fi
 # 5. Install Astral uv (Fast Python Env & Package Manager)
 step "Installing uv for fast Python virtualenvs..."
 if ! command -v uv >/dev/null; then
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    success "Installed uv."
+    spin "Installing Astral uv" bash -c "curl -4 -LsSf https://astral.sh/uv/install.sh | sh"
 else
     success "uv already installed."
 fi
@@ -97,7 +130,7 @@ fi
 # 6. Install Starship Prompt & Configure ParrotOS + Arcane Mage Theme
 step "Configuring Starship prompt (ParrotOS layout + Arcane Mage palette)..."
 if ! command -v starship >/dev/null; then
-    curl -sS https://starship.rs/install.sh | sh -s -- -y >/dev/null
+    spin "Installing Starship prompt" bash -c "curl -4 -sS https://starship.rs/install.sh | sh -s -- -y"
 fi
 
 mkdir -p "$HOME/.config"
@@ -232,7 +265,8 @@ else
     LG_ARCH="arm64"
 fi
 
-curl -4 -fLo "/tmp/${NVIM_ARCH}.tar.gz" "https://github.com/neovim/neovim/releases/latest/download/${NVIM_ARCH}.tar.gz"
+spin "Downloading latest Neovim release" \
+    curl -4 -fLo "/tmp/${NVIM_ARCH}.tar.gz" "https://github.com/neovim/neovim/releases/latest/download/${NVIM_ARCH}.tar.gz"
 sudo rm -rf /opt/nvim
 sudo mkdir -p /opt/nvim
 sudo tar -C /opt/nvim --strip-components=1 -xzf "/tmp/${NVIM_ARCH}.tar.gz"
@@ -241,17 +275,18 @@ rm -f "/tmp/${NVIM_ARCH}.tar.gz"
 success "Installed $(nvim --version | head -n1)"
 
 LG_VER=$(curl -4 -s "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep -Po '"tag_name": *"v\K[^"]*')
-curl -4 -fLo /tmp/lazygit.tar.gz "https://github.com/jesseduffield/lazygit/releases/download/v${LG_VER}/lazygit_${LG_VER}_Linux_${LG_ARCH}.tar.gz"
+spin "Downloading lazygit v${LG_VER}" \
+    curl -4 -fLo /tmp/lazygit.tar.gz "https://github.com/jesseduffield/lazygit/releases/download/v${LG_VER}/lazygit_${LG_VER}_Linux_${LG_ARCH}.tar.gz"
 sudo tar -C /usr/local/bin -xzf /tmp/lazygit.tar.gz lazygit
 rm -f /tmp/lazygit.tar.gz
 success "Installed lazygit v${LG_VER}"
 
-sudo npm install -g tree-sitter-cli >/dev/null
-success "Installed tree-sitter-cli"
+spin "Installing tree-sitter-cli" sudo npm install -g tree-sitter-cli
 
 FONT_DIR="/usr/local/share/fonts/JetBrainsMonoNerd"
 sudo mkdir -p "$FONT_DIR"
-curl -4 -fLo /tmp/JetBrainsMono.zip "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip"
+spin "Downloading JetBrainsMono Nerd Font" \
+    curl -4 -fLo /tmp/JetBrainsMono.zip "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip"
 sudo unzip -oq /tmp/JetBrainsMono.zip -d "$FONT_DIR"
 rm -f /tmp/JetBrainsMono.zip
 sudo fc-cache -f >/dev/null 2>&1 || true
@@ -267,7 +302,8 @@ for dir in "$HOME/.config/nvim" "$HOME/.local/share/nvim" "$HOME/.local/state/nv
     fi
 done
 
-git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=15 clone -4 --depth 1 https://github.com/LazyVim/starter "$HOME/.config/nvim"
+spin "Cloning LazyVim starter template" \
+    git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=15 clone -4 --depth 1 https://github.com/LazyVim/starter "$HOME/.config/nvim"
 rm -rf "$HOME/.config/nvim/.git"
 
 cat << 'EOF' > "$HOME/.config/nvim/lazyvim.json"
@@ -305,6 +341,12 @@ return {
     },
   },
   {
+    "folke/which-key.nvim",
+    opts = {
+      preset = "classic",
+    },
+  },
+  {
     "mason-org/mason.nvim",
     opts = {
       ensure_installed = {
@@ -319,33 +361,31 @@ return {
 }
 EOF
 
-info "Running headless LazyVim plugin sync..."
-nvim --headless "+Lazy! sync" +qa
-success "LazyVim synced and ready."
+spin "Syncing LazyVim plugins & extras" nvim --headless "+Lazy! sync" +qa
 
 # 10. Install Catppuccin Mocha Desktop Theme, Cursors & Papirus Icons
 step "Installing Catppuccin Mocha desktop themes, cursors, and Papirus icons..."
-sudo apt-get install -y papirus-icon-theme gtk2-engines-murrine
+spin "Installing Papirus icon theme & GTK Murrine engine" sudo apt-get install -y papirus-icon-theme gtk2-engines-murrine
 
 sudo mkdir -p /usr/share/themes /usr/share/icons
 
 # Catppuccin Mocha GTK + XFWM4 Themes (Mauve & Blue variants - v1.0.3)
 for variant in mauve blue; do
     THEME_ZIP="/tmp/catppuccin-mocha-${variant}.zip"
-    curl -4 -fLo "$THEME_ZIP" "https://github.com{variant}-standard+default.zip"
+    spin "Downloading Catppuccin Mocha ${variant} GTK/XFWM4 theme" \
+        curl -4 -fLo "$THEME_ZIP" "https://github.com/catppuccin/gtk/releases/download/v1.0.3/catppuccin-mocha-${variant}-standard+default.zip"
     sudo unzip -oq "$THEME_ZIP" -d /usr/share/themes/
     rm -f "$THEME_ZIP"
 done
-success "Installed Catppuccin Mocha GTK/XFWM4 themes (Mauve & Blue)"
 
 # Catppuccin Mocha Cursors (Mauve & Blue variants - v2.0.0)
 for variant in mauve blue; do
     CURSOR_ZIP="/tmp/catppuccin-mocha-${variant}-cursors.zip"
-    curl -4 -fLo "$CURSOR_ZIP" "https://github.com{variant}-cursors.zip"
+    spin "Downloading Catppuccin Mocha ${variant} cursors" \
+        curl -4 -fLo "$CURSOR_ZIP" "https://github.com/catppuccin/cursors/releases/download/v2.0.0/catppuccin-mocha-${variant}-cursors.zip"
     sudo unzip -oq "$CURSOR_ZIP" -d /usr/share/icons/
     rm -f "$CURSOR_ZIP"
 done
-success "Installed Catppuccin Mocha cursors (Mauve & Blue)"
 
 # Auto-apply theme in XFCE if running inside an XFCE desktop session
 if command -v xfconf-query >/dev/null && [[ -n "${DISPLAY:-}" ]]; then
@@ -356,7 +396,6 @@ if command -v xfconf-query >/dev/null && [[ -n "${DISPLAY:-}" ]]; then
     success "Applied Catppuccin Mocha Mauve & Papirus-Dark to XFCE"
 fi
 
-
 echo -e "\n${GREEN}${BOLD}╔══════════════════════════════════════════════════════════════╗"
 echo -e "║  ✔ ArcaneForge Dev Environment Setup Complete!               ║"
 echo -e "╚══════════════════════════════════════════════════════════════╝${NC}"
@@ -365,6 +404,7 @@ echo -e "  • ${PURPLE}Zsh + Starship${NC}: ParrotOS two-line layout in Arcane 
 echo -e "  • ${CYAN}Tmux${NC}: Pre-configured with Ctrl+b prefix & Arcane Mage status bar"
 echo -e "  • ${CYAN}Docker + uv${NC}: Container engine & fast Python environment manager"
 echo -e "  • ${GREEN}LazyVim & Vim${NC}: Vim as default editor; 'v' / 'nvim' for LazyVim"
+echo -e "  • ${PURPLE}Desktop Theme${NC}: Catppuccin Mocha (Mauve & Blue) + Papirus-Dark icons"
 echo -e "\n  ${YELLOW}${BOLD}Important:${NC} Log out and log back in (or reboot) so your new ${PURPLE}Zsh${NC} shell"
 echo -e "  and ${CYAN}docker${NC} group permissions take effect, and set your font to"
 echo -e "  ${CYAN}JetBrainsMono Nerd Font Regular in terminal preferences${NC}.\n"
