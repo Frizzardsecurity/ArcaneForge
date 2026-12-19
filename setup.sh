@@ -329,7 +329,7 @@ sudo apt-get install -y papirus-icon-theme gtk2-engines-murrine
 
 sudo mkdir -p /usr/share/themes /usr/share/icons
 
-# Catppuccin Mocha GTK + XFWM4 Themes (Mauve & Blue variants)
+# Catppuccin Mocha GTK + XFWM4 Themes (Mauve & Blue variants - v1.0.3)
 for variant in mauve blue; do
     THEME_ZIP="/tmp/catppuccin-mocha-${variant}.zip"
     curl -4 -fLo "$THEME_ZIP" "https://github.com{variant}-standard+default.zip"
@@ -338,7 +338,7 @@ for variant in mauve blue; do
 done
 success "Installed Catppuccin Mocha GTK/XFWM4 themes (Mauve & Blue)"
 
-# Catppuccin Mocha Cursors (Mauve & Blue variants)
+# Catppuccin Mocha Cursors (Mauve & Blue variants - v2.0.0)
 for variant in mauve blue; do
     CURSOR_ZIP="/tmp/catppuccin-mocha-${variant}-cursors.zip"
     curl -4 -fLo "$CURSOR_ZIP" "https://github.com{variant}-cursors.zip"
