@@ -1,6 +1,6 @@
 # ArcaneForge
 
-My custom dev environment bootstrap script designed for Debian, featuring a ParrotOS-style Zsh prompt, LazyVim, Docker, and a fun color scheme.
+My custom dev environment bootstrap script designed for Debian, featuring a fun Zsh prompt, LazyVim, Docker, and a fun color scheme.
 
 ## Quick Start
 
