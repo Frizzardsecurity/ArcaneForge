@@ -26,39 +26,6 @@ echo "  ║         ArcaneForge — Dev Environment Bootstrap          ║"
 echo "  ╚══════════════════════════════════════════════════════════╝"
 echo -e "${NC}"
 
-spin() {
-    local msg="$1"
-    shift
-    local frames=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
-    local log_file
-    log_file=$(mktemp)
-
-    # Run the command in the background, capturing stdout/stderr
-    "$@" >"$log_file" 2>&1 &
-    local pid=$!
-    local i=0
-
-    # Hide cursor while spinning
-    tput civis 2>/dev/null || true
-    while kill -0 "$pid" 2>/dev/null; do
-        printf "\r  ${PURPLE}%s${NC} %s..." "${frames[$i]}" "$msg"
-        i=$(( (i + 1) % ${#frames[@]} ))
-        sleep 0.08
-    done
-
-    # Restore cursor and check exit status
-    tput cnorm 2>/dev/null || true
-    if wait "$pid"; then
-        printf "\r  ${GREEN}✔${NC} %s\n" "$msg"
-        rm -f "$log_file"
-    else
-        printf "\r  ${RED}✖${NC} %s\n" "$msg"
-        cat "$log_file" >&2
-        rm -f "$log_file"
-        return 1
-    fi
-}
-
 # 1. Verify Debian/Ubuntu OS
 step "Verifying operating system..."
 if [[ -f /etc/os-release ]]; then
