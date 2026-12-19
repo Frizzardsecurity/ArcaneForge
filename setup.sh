@@ -356,6 +356,40 @@ info "Running headless LazyVim plugin sync..."
 nvim --headless "+Lazy! sync" +qa
 success "LazyVim synced and ready."
 
+# 10. Install Catppuccin Mocha Desktop Theme, Cursors & Papirus Icons
+step "Installing Catppuccin Mocha desktop themes, cursors, and Papirus icons..."
+sudo apt-get install -y papirus-icon-theme gtk2-engines-murrine
+
+sudo mkdir -p /usr/share/themes /usr/share/icons
+
+# Catppuccin Mocha GTK + XFWM4 Themes (Mauve & Blue variants)
+for variant in mauve blue; do
+    THEME_ZIP="/tmp/catppuccin-mocha-${variant}.zip"
+    curl -4 -fLo "$THEME_ZIP" "https://github.com{variant}-standard+default.zip"
+    sudo unzip -oq "$THEME_ZIP" -d /usr/share/themes/
+    rm -f "$THEME_ZIP"
+done
+success "Installed Catppuccin Mocha GTK/XFWM4 themes (Mauve & Blue)"
+
+# Catppuccin Mocha Cursors (Mauve & Blue variants)
+for variant in mauve blue; do
+    CURSOR_ZIP="/tmp/catppuccin-mocha-${variant}-cursors.zip"
+    curl -4 -fLo "$CURSOR_ZIP" "https://github.com{variant}-cursors.zip"
+    sudo unzip -oq "$CURSOR_ZIP" -d /usr/share/icons/
+    rm -f "$CURSOR_ZIP"
+done
+success "Installed Catppuccin Mocha cursors (Mauve & Blue)"
+
+# Auto-apply theme in XFCE if running inside an XFCE desktop session
+if command -v xfconf-query >/dev/null && [[ -n "${DISPLAY:-}" ]]; then
+    xfconf-query -c xsettings -p /Net/ThemeName -s "catppuccin-mocha-mauve-standard+default" 2>/dev/null || true
+    xfconf-query -c xsettings -p /Net/IconThemeName -s "Papirus-Dark" 2>/dev/null || true
+    xfconf-query -c xsettings -p /Gtk/CursorThemeName -s "catppuccin-mocha-mauve-cursors" 2>/dev/null || true
+    xfconf-query -c xfwm4 -p /general/theme -s "catppuccin-mocha-mauve-standard+default" 2>/dev/null || true
+    success "Applied Catppuccin Mocha Mauve & Papirus-Dark to XFCE"
+fi
+
+
 echo -e "\n${GREEN}${BOLD}╔══════════════════════════════════════════════════════════════╗"
 echo -e "║  ✔ ArcaneForge Dev Environment Setup Complete!               ║"
 echo -e "╚══════════════════════════════════════════════════════════════╝${NC}"
